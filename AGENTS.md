@@ -27,6 +27,8 @@ PDF 的无网络样本验证 `npm run test:pdf:quality -- --profile=smoke` 同�
 
 ## 发布流程
 
+本 fork 从 `0.1.0` 开始独立编号，不沿用上游版本号；同步上游代码时保留本 fork 的版本序列。每次交付扩展变更前同步更新 `package.json`、`package-lock.json` 和 `public/manifest.json`：修复递增补丁号，新增兼容功能递增次版本号，有破坏性变更时单独确认版本。普通提交只推送分支，不自动创建或推送发布标签。
+
 推送 `v*` 标签会触发 GitHub Actions：校验 `package.json`、`package-lock.json` 与扩展 Manifest 的版本，执行类型检查和测试，构建扩展，并发布 ZIP。Release 不再附加独立的 `.sha256` 文件，校验值使用 GitHub 为每个附件生成并显示的 SHA-256 digest。
 
 商店自动提交策略由 `scripts/publish-policy.py` 决定：仅稳定的 `v<major>.<minor>.0`（例如 `v1.4.0`、`v2.0.0`）自动调用已配置的 Chrome、Edge、Firefox 商店工作流。补丁版本（例如 `v1.3.1`）仍构建全部安装包、创建 GitHub Release 并同步网站，但跳过自动商店提交；预发布版本也不自动提交。需要提交补丁版本时，在对应商店工作流的 **Run workflow** 中手动指定已发布标签；Chrome、Firefox 需取消 `dry_run` 才实际提交。手动入口不受自动策略限制。
