@@ -209,7 +209,7 @@ async function handleMessage(request: RuntimeRequest, sender: chrome.runtime.Mes
       const settings = await getSettings();
       const websiteUrl = await glossaryWebsiteForSender(sender, settings.glossaryGroups);
       return frameSessions.translate(request, sender, signal => translateWithSettings(settings, request, {
-        signal, websiteUrl, statisticsPageKey: statisticsPageKey(sender), cacheGeneration
+        signal, websiteUrl, pageCacheUrl: sender.url, statisticsPageKey: statisticsPageKey(sender), cacheGeneration
       }));
     }
     case "LOAD_IMAGE": {

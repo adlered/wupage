@@ -38,6 +38,7 @@ const CACHE_KEY_IGNORED_FIELDS = ["label", "enabled", "performanceMode", "chunkS
 export interface TranslationTaskOptions {
   signal?: AbortSignal;
   websiteUrl?: string;
+  pageCacheUrl?: string;
   priority?: boolean;
   persistentCache?: boolean;
   applyGlossary?: boolean;
@@ -106,8 +107,14 @@ async function translateConfigured(
   const maskedTexts = new Set<string>();
   // Hash every text once and read the whole batch with a single storage call;
   // a 50-segment page used to cost 50 hashes and 50 IPC round trips here.
+  const { cacheSections } = request;
+  const pageCacheUrl = options.pageCacheUrl;
+  const useSectionCache = pageCacheUrl && /^https?:\/\//iu.test(pageCacheUrl)
+    && Array.isArray(cacheSections) && cacheSections.length === request.texts.length
+    && cacheSections.every(section => typeof section === "string");
   const cacheKeys = useCache
-    ? await Promise.all(request.texts.map((text) => cacheKey(cacheProviderId, request.targetLang, text, request.context)))
+    ? await Promise.all(request.texts.map((text, index) => cacheKey(cacheProviderId, request.targetLang, text,
+        useSectionCache ? JSON.stringify(["page-section-v1", pageCacheUrl, cacheSections[index]]) : request.context)))
     : [];
   const storedCache = cacheKeys.length ? await readCachedTranslations(cacheKeys) : {};
 

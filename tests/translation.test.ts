@@ -453,6 +453,35 @@ describe("LLM provider queue", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("reuses page segments across batch changes while separating URLs and sections", async () => {
+    const stored: Record<string, unknown> = {};
+    vi.stubGlobal("chrome", { storage: { local: {
+      get: async (keys: string | string[]) => Object.fromEntries(
+        [keys].flat().map(key => [key, stored[key]])
+      ),
+      set: async (items: Record<string, unknown>) => { Object.assign(stored, items); }
+    } } });
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+      const { messages } = JSON.parse(String(init.body));
+      const { texts } = JSON.parse(messages[1].content);
+      return { ok: true, json: async () => ({ choices: [{ message: {
+        content: JSON.stringify(texts.map((text: string) => `译文 ${text}`))
+      } }] }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const settings = createLlmSettings("page-cache", 1);
+    settings.cacheEnabled = true;
+    const request = { texts: ["Variance", "Distribution"], context: "Original batch",
+      cacheSections: ["Statistics", "Statistics"], targetLang: "zh-CN" };
+    const options = { pageCacheUrl: "https://example.org/article" };
+    expect((await translateWithSettings(settings, request, options)).cached).toBe(0);
+    const moved = { ...request, texts: ["Distribution"], cacheSections: ["Statistics"], context: "Another batch" };
+    expect(await translateWithSettings(settings, moved, options)).toEqual({ translations: ["译文 Distribution"], cached: 1 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((await translateWithSettings(settings, { ...moved, cacheSections: ["Type theory"] }, options)).cached).toBe(0);
+    expect((await translateWithSettings(settings, moved, { pageCacheUrl: "https://example.org/another" })).cached).toBe(0);
+  });
+
   it("invalidates cached output after model, prompt, source language, or academic style changes", async () => {
     const stored = new Map<string, string>();
     vi.stubGlobal("chrome", { storage: { local: {

@@ -262,6 +262,7 @@ export interface TranslateBatchRequest {
   /** Instruction for an explicitly triggered input translation or rewrite. */
   inputTranslation?: { prompt: string; keepLanguage: boolean };
   context?: string;
+  cacheSections?: string[];
   sourceLang?: string;
   targetLang: string;
   providerId?: string;

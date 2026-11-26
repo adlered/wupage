@@ -25,8 +25,19 @@ const MAX_CONTEXT_CHARS = 2400;
 const GLOBAL_EXCERPT_CHARS = 1700;
 
 export function buildTranslationContext(focusElements: Element[] = []): string | undefined {
+  return collectTranslationContext(focusElements).context;
+}
+
+export function buildPageTranslationContext(focusElements: Element[]): {
+  context?: string;
+  cacheSections: string[];
+} {
+  return collectTranslationContext(focusElements);
+}
+
+function collectTranslationContext(focusElements: Element[]): { context?: string; cacheSections: string[] } {
   const root = findReadableRoot(focusElements) ?? document.body;
-  if (!root) return undefined;
+  if (!root) return { cacheSections: [] };
 
   const eligible = createContextFilter();
   const blocks = [root, ...root.querySelectorAll<HTMLElement>(`${CONTEXT_BLOCK_SELECTOR},div`)]
@@ -46,6 +57,11 @@ export function buildTranslationContext(focusElements: Element[] = []): string |
   };
   const indexByBlock = new Map<Element, number>();
   blocks.forEach((block, index) => { if (!indexByBlock.has(block)) indexByBlock.set(block, index); });
+  let heading: Element | undefined;
+  const headings = blocks.map(block => {
+    if (block.matches("h1,h2,h3")) heading = block;
+    return heading;
+  });
   const excerpts: string[] = [];
   const seen = new Set<string>();
   let excerptLength = 0;
@@ -58,19 +74,18 @@ export function buildTranslationContext(focusElements: Element[] = []): string |
     excerptLength += text.length;
   };
 
-  for (const focus of focusElements) {
+  const cacheSections = focusElements.map(focus => {
     const index = findFocusBlockIndex(focus, blocks, indexByBlock);
-    if (index < 0) continue;
+    if (index < 0) return "";
     addExcerpt(textOf(blocks[index]));
-    let precedingHeading: Element | undefined;
-    for (let scan = index; scan >= 0; scan -= 1) {
-      if (blocks[scan].matches("h1,h2,h3")) { precedingHeading = blocks[scan]; break; }
-    }
-    if (precedingHeading) addExcerpt(textOf(precedingHeading));
+    const precedingHeading = headings[index];
+    const section = precedingHeading ? textOf(precedingHeading) : "";
+    if (section) addExcerpt(section);
     for (const block of blocks.slice(Math.max(0, index - 2), index + 3)) {
       addExcerpt(textOf(block));
     }
-  }
+    return section;
+  });
 
   for (const block of blocks) {
     if (excerptLength >= GLOBAL_EXCERPT_CHARS) break;
@@ -82,8 +97,7 @@ export function buildTranslationContext(focusElements: Element[] = []): string |
     title ? `Page title: ${title}` : "",
     excerpts.length ? `Document excerpts:\n${excerpts.join("\n")}` : ""
   ].filter(Boolean);
-  if (!sections.length) return undefined;
-  return sections.join("\n").slice(0, MAX_CONTEXT_CHARS);
+  return { context: sections.length ? sections.join("\n").slice(0, MAX_CONTEXT_CHARS) : undefined, cacheSections };
 }
 
 /**

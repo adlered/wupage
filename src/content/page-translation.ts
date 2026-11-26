@@ -17,7 +17,7 @@ import {
 } from "./dom";
 import type { TextSegment } from "./dom";
 import { sendRuntimeRequest } from "./runtime";
-import { buildTranslationContext } from "./translation-context";
+import { buildPageTranslationContext } from "./translation-context";
 import { getEffectiveProviderPerformance, isLlmProvider } from "../shared/performance";
 import { ProviderError } from "../shared/errors";
 import { DocumentViewport, segmentViewportRect } from "./document-viewport";
@@ -486,7 +486,7 @@ async function runBatch(session: TranslationSession, segments: TextSegment[]): P
       type: "TRANSLATE_BATCH",
       texts: segments.map((segment) => segment.requestText ?? segment.text),
       preservePlaceholders: true,
-      context: buildTranslationContext(segments.map((segment) => segment.element)),
+      ...buildPageTranslationContext(segments.map((segment) => segment.element)),
       sourceLang: session.settings.sourceLang,
       targetLang: session.settings.targetLang,
       providerId: session.settings.activeProviderId,
