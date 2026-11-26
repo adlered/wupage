@@ -1688,7 +1688,6 @@ function createPendingElement(id: string, mode: RenderMode): HTMLElement {
   element.dataset.wupagePendingId = id;
   element.setAttribute("lang", "translated");
   element.setAttribute("aria-hidden", "true");
-  element.append(document.createElement("span"));
   return element;
 }
 

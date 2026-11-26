@@ -256,36 +256,6 @@ const CONTENT_CSS = `
     }
 
     .wupage-translation-pending {
-      min-width: 1.25em;
-      min-height: 1.25em;
-      -webkit-user-select: none;
-      user-select: none;
-    }
-
-    .wupage-translation-pending > span {
-      display: inline-block;
-      width: 0.9em;
-      height: 0.9em;
-      box-sizing: border-box;
-      border: 2px solid rgba(15, 118, 110, 0.22);
-      border-top-color: var(--wp-accent, #0f766e);
-      border-radius: 999px;
-      vertical-align: -0.12em;
-      animation: wupage-spin 780ms linear infinite;
-    }
-
-    .wupage-translation-pending[data-wupage-mode="block"] > span,
-    .wupage-translation-pending[data-wupage-mode="code-comment"] > span {
-      margin: 0.2em 0;
-    }
-
-    :is(.react-code-text, .blob-code) .wupage-translation-pending[data-wupage-mode="code-comment"] > span {
-      margin: 0;
-    }
-
-    @keyframes wupage-spin {
-      to {
-        transform: rotate(360deg);
-      }
+      display: none !important;
     }
   `;
