@@ -6,6 +6,7 @@ import { translateWithSettings } from "../src/background/translation";
 import { translateImageWithSettings } from "../src/background/image-translation";
 import { needsImageTranslation } from "../src/ocr/regions";
 import { clearTranslationCache } from "../src/background/translation-cache";
+import { storageBytes } from "./helpers/storage-bytes";
 
 vi.mock("../src/ocr/model-store", () => ({ installedRevision: vi.fn() }));
 vi.mock("../src/background/ocr", () => ({ recognizeImage: vi.fn() }));
@@ -17,6 +18,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   stored = {};
   vi.stubGlobal("chrome", { storage: { local: { get: async (key: string | null) => key === null ? { ...stored } : { [key]: stored[key] },
+    getBytesInUse: storageBytes(stored),
     set: async (value: object) => Object.assign(stored, value), remove: async (keys: string[]) => { keys.forEach(key => delete stored[key]); } } } });
   vi.mocked(installedRevision).mockResolvedValue("v1");
   vi.mocked(recognizeImage).mockResolvedValue({ revision: "v1", lines: [

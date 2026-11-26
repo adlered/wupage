@@ -48,7 +48,7 @@
     }
   ],
   "options_page": "options.html",
-  "permissions": ["storage", "offscreen", "contextMenus", "activeTab", "webNavigation", "declarativeNetRequestWithHostAccess"],
+  "permissions": ["storage", "unlimitedStorage", "offscreen", "contextMenus", "activeTab", "webNavigation", "declarativeNetRequestWithHostAccess"],
   "sandbox": { "pages": ["ocr-sandbox.html"] },
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';",

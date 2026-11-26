@@ -1,5 +1,5 @@
 import { INTERFACE_LANGUAGE_KEY, t, type InterfaceLanguage } from "./i18n";
-import { DEFAULT_SETTINGS, SETTINGS_KEY } from "./defaults";
+import { DEFAULT_SETTINGS, MAX_CACHE_LIMIT_MB, SETTINGS_KEY } from "./defaults";
 import { isLlmProvider } from "./performance";
 import { normalizeAutoTranslation, normalizeExcludedSites } from "./auto-translation";
 import { normalizeSelectionTranslation } from "./dictionary";
@@ -89,6 +89,8 @@ export function normalizeSettings(value: unknown): ExtensionSettings {
       typeof input.cacheEnabled === "boolean"
         ? input.cacheEnabled
         : DEFAULT_SETTINGS.cacheEnabled,
+    cacheLimitMb: clampNumber(input.cacheLimitMb, 1, MAX_CACHE_LIMIT_MB, DEFAULT_SETTINGS.cacheLimitMb!),
+    crossSiteCacheEnabled: input.crossSiteCacheEnabled === true,
     floatingBallEnabled:
       typeof input.floatingBallEnabled === "boolean"
         ? input.floatingBallEnabled

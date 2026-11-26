@@ -27,6 +27,8 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   concurrency: 5,
   pdfTranslationPageRadius: 5,
   cacheEnabled: true,
+  cacheLimitMb: 10,
+  crossSiteCacheEnabled: false,
   statisticsEnabled: false,
   floatingBallEnabled: true,
   floatingBallExcludedSites: [],
@@ -178,6 +180,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
 
 export const SETTINGS_KEY = "wupage.settings";
 export const CACHE_PREFIX = "wupage.cache.";
+export const MAX_CACHE_LIMIT_MB = 5000;
 export const BUILT_IN_PROVIDER_IDS = new Set(
   DEFAULT_SETTINGS.providers.map((provider) => provider.id)
 );

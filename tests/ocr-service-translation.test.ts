@@ -6,6 +6,7 @@ import { ocrRevision } from "../src/background/ocr-service";
 import { translateImageWithSettings } from "../src/background/image-translation";
 import { translateWithSettings } from "../src/background/translation";
 import type { ExtensionSettings } from "../src/shared/types";
+import { storageBytes } from "./helpers/storage-bytes";
 
 vi.mock("../src/background/ocr", () => ({ recognizeImage: vi.fn() }));
 vi.mock("../src/background/translation", () => ({ translateWithSettings: vi.fn() }));
@@ -17,6 +18,7 @@ let stored: Record<string, unknown>;
 beforeEach(async () => {
   vi.resetAllMocks(); current = structuredClone(base); stored = {};
   vi.stubGlobal("chrome", { storage: { local: {
+    getBytesInUse: storageBytes(stored), getKeys: async () => Object.keys(stored),
     get: async (key: string) => key === SETTINGS_KEY ? { [key]: current } : { [key]: stored[key] },
     set: async (value: Record<string, unknown>) => { Object.assign(stored, value); }
   } } });

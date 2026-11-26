@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { storageBytes } from "./helpers/storage-bytes";
 import { translateWithSettings } from "../src/background/translation";
 import { DEFAULT_SETTINGS } from "../src/shared/defaults";
 import { applicableGlossary, createGlossaryMatcher, lookupGlossary, type GlossaryGroup } from "../src/shared/glossary";
@@ -30,6 +31,7 @@ const settings = {
 beforeEach(() => {
   const cache: Record<string, unknown> = {};
   vi.stubGlobal("chrome", { storage: { local: {
+    getKeys: async () => Object.keys(cache), getBytesInUse: storageBytes(cache),
     get: async (keys: string | string[]) => Object.fromEntries([keys].flat().map(key => [key, cache[key]])),
     set: async (values: Record<string, unknown>) => { Object.assign(cache, values); }
   } } });

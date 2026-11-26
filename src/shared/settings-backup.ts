@@ -3,7 +3,7 @@ import { normalizeSettings } from "./settings";
 import { normalizeElementExclusions } from "./element-exclusions";
 import { MAX_GLOSSARY_ENTRIES, MAX_GLOSSARY_GROUPS } from "./glossary";
 import { MAX_INPUT_TEMPLATES } from "./input-translation";
-import { BUILT_IN_PROVIDER_IDS, DEFAULT_SETTINGS } from "./defaults";
+import { BUILT_IN_PROVIDER_IDS, DEFAULT_SETTINGS, MAX_CACHE_LIMIT_MB } from "./defaults";
 import { COLOR_FIELDS, DEFAULT_APPEARANCE, FLOATING_SIZE_LIMITS, inputButtonColors, isHexColor } from "./appearance";
 import { LOCAL_BINDINGS } from "./local-shortcuts";
 import { LOCAL_SHORTCUTS, TRANSLATION_SHORTCUTS } from "./shortcuts";
@@ -182,7 +182,8 @@ const elementRules = optional(array(object({ id: string, name: string, pattern: 
 const settingsShape = {
   targetLang: string, sourceLang: string, activeProviderId: string, chunkSize: number(200, 4000), concurrency: number(1, 8),
   pdfTranslationPageRadius: (v, p, s) => v === null ? null : number(0, 1000)(v, p, s),
-  cacheEnabled: boolean, floatingBallEnabled: boolean, floatingBallExcludedSites: optional(strings),
+  cacheEnabled: boolean, cacheLimitMb: optional(number(1, MAX_CACHE_LIMIT_MB)), crossSiteCacheEnabled: optional(boolean),
+  floatingBallEnabled: boolean, floatingBallExcludedSites: optional(strings),
   videoFloatingExcludedSites: optional(strings), translateCodeComments: boolean,
   statisticsEnabled: optional(boolean), contextMenuTranslationEnabled: optional(boolean), imageTranslationEnabled: optional(boolean),
   imageTranslationContextMenuEnabled: optional(boolean), imageTranslationFloatingEnabled: optional(boolean),

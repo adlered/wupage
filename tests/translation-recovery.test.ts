@@ -35,7 +35,7 @@ describe.each(providers)("$label translation recovery", (provider) => {
         .mockResolvedValueOnce(responseFor(provider, '["完整译文"]'));
       vi.stubGlobal("fetch", fetchMock);
       const set = vi.fn(async (_items: Record<string, string>) => undefined);
-      vi.stubGlobal("chrome", { storage: { local: { get: async () => ({}), set } } });
+      vi.stubGlobal("chrome", { storage: { local: { get: async () => ({}), getBytesInUse: async () => 0, set } } });
       const result = await translateWithSettings({ ...settingsFor(provider), cacheEnabled: true }, {
         texts: ["Complete source sentence."], targetLang: "zh-CN"
       });

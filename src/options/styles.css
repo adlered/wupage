@@ -670,6 +670,7 @@ button.auto-translation-help-trigger:focus-visible { outline: 2px solid var(--wp
 }
 
 .general-toggles > .setting-toggle,
+.general-toggles > .setting-field,
 .general-toggles .image-feature-row {
   box-sizing: border-box;
   min-height: 58px;
@@ -679,6 +680,15 @@ button.auto-translation-help-trigger:focus-visible { outline: 2px solid var(--wp
   border-radius: 0;
   background: transparent;
 }
+
+.general-toggles > .setting-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.general-toggles > .setting-field input { width: 7rem; }
 
 .general-toggles > :not(:last-child) {
   border-bottom: 1px solid var(--wp-border, #d7dedb);

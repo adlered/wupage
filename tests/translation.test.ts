@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionSettings } from "../src/shared/types";
 import { getTranslationDebugSnapshot, groupTexts, translateWithSettings } from "../src/background/translation";
 import { googleHtmlReply, withGoogleAuth } from "./helpers/google-web";
+import { storageBytes } from "./helpers/storage-bytes";
 import { CACHE_PREFIX, DEFAULT_SETTINGS, SETTINGS_KEY } from "../src/shared/defaults";
 import { clearTranslationCache, currentCacheGeneration, initTranslationCache, writeTranslationCache } from "../src/background/translation-cache";
 
@@ -13,6 +14,7 @@ it.each(["clear", "disable", "disable and re-enable"])("leaves in-flight results
   const storage: Record<string, unknown> = { [existingKey]: "Existing result", [SETTINGS_KEY]: settings };
   let notify!: (changes: Record<string, chrome.storage.StorageChange>, area: string) => void;
   vi.stubGlobal("chrome", { storage: { onChanged: { addListener: (listener: typeof notify) => { notify = listener; } }, local: {
+    getBytesInUse: storageBytes(storage),
     get: async (keys: string | string[] | null) => keys === null ? { ...storage } :
       Object.fromEntries([keys].flat().map(key => [key, storage[key]])),
     set: async (items: Record<string, unknown>) => { Object.assign(storage, items); },
@@ -55,6 +57,7 @@ it("waits for a storage write already in progress before confirming that the cac
   const started = new Promise<void>(resolve => { start = resolve; });
   const finished = new Promise<void>(resolve => { finish = resolve; });
   vi.stubGlobal("chrome", { storage: { local: {
+    getBytesInUse: storageBytes(stored),
     get: async (filter: string | null) => filter === null ? { ...stored } : {},
     set: async (items: Record<string, unknown>) => { start(); await finished; Object.assign(stored, items); },
     remove: async (keys: string[]) => { keys.forEach(key => delete stored[key]); }
@@ -67,6 +70,29 @@ it("waits for a storage write already in progress before confirming that the cac
     await write;
     expect(await clear).toEqual({ removed: 1 });
     expect(stored).toEqual({ unrelated: true });
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it("evicts only enough cache entries to fit the byte limit and updates replacement sizes", async () => {
+  const first = `${CACHE_PREFIX}a`, second = `${CACHE_PREFIX}b`, newest = `${CACHE_PREFIX}c`;
+  const storage: Record<string, unknown> = { [SETTINGS_KEY]: { cacheLimitMb: 1 }, unrelated: "x".repeat(1_000_000),
+    [first]: "中".repeat(150_000), [second]: "x".repeat(300_000) };
+  vi.resetModules();
+  const cache = await import("../src/background/translation-cache");
+  const remove = vi.fn(async (keys: string[]) => { keys.forEach(key => delete storage[key]); });
+  vi.stubGlobal("chrome", { storage: { local: {
+    get: async (key: string) => ({ [key]: storage[key] }), getKeys: async () => Object.keys(storage),
+    getBytesInUse: storageBytes(storage), remove,
+    set: async (items: Record<string, unknown>) => { Object.assign(storage, items); }
+  } } });
+  try {
+    await cache.writeTranslationCache({ [newest]: "x".repeat(300_000) }, cache.currentCacheGeneration());
+    expect(remove).toHaveBeenCalledExactlyOnceWith([first]);
+    await cache.writeTranslationCache({ [newest]: "x".repeat(550_000) }, cache.currentCacheGeneration());
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(storage[second]).toBeDefined();
+    expect(storage.unrelated).toBeDefined();
+    expect(await storageBytes(storage)([second, newest])).toBeLessThan(1_000_000);
   } finally { vi.unstubAllGlobals(); }
 });
 
@@ -412,6 +438,8 @@ describe("LLM provider queue", () => {
     vi.stubGlobal("chrome", {
       storage: {
         local: {
+          getBytesInUse: storageBytes(stored),
+          getKeys: async () => [...stored.keys()],
           get: vi.fn(async (key: string | string[]) => {
             const keys = Array.isArray(key) ? key : [key];
             return Object.fromEntries(keys.filter((item) => stored.has(item)).map((item) => [item, stored.get(item)!]));
@@ -456,6 +484,7 @@ describe("LLM provider queue", () => {
   it("reuses page segments across batch changes while separating URLs and sections", async () => {
     const stored: Record<string, unknown> = {};
     vi.stubGlobal("chrome", { storage: { local: {
+      getBytesInUse: storageBytes(stored),
       get: async (keys: string | string[]) => Object.fromEntries(
         [keys].flat().map(key => [key, stored[key]])
       ),
@@ -480,11 +509,19 @@ describe("LLM provider queue", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect((await translateWithSettings(settings, { ...moved, cacheSections: ["Type theory"] }, options)).cached).toBe(0);
     expect((await translateWithSettings(settings, moved, { pageCacheUrl: "https://example.org/another" })).cached).toBe(0);
+    settings.crossSiteCacheEnabled = true;
+    expect((await translateWithSettings(settings, moved, options)).cached).toBe(1);
+    const anotherSite = { pageCacheUrl: "https://different.example/article" };
+    expect((await translateWithSettings(settings, moved, anotherSite)).cached).toBe(1);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    settings.crossSiteCacheEnabled = false;
+    expect((await translateWithSettings(settings, moved, anotherSite)).cached).toBe(0);
   });
 
   it("invalidates cached output after model, prompt, source language, or academic style changes", async () => {
     const stored = new Map<string, string>();
     vi.stubGlobal("chrome", { storage: { local: {
+      getBytesInUse: storageBytes(stored), getKeys: async () => [...stored.keys()],
       get: vi.fn(async (key: string | string[]) => {
         const keys = Array.isArray(key) ? key : [key];
         return Object.fromEntries(keys.filter((item) => stored.has(item)).map((item) => [item, stored.get(item)!]));
@@ -536,6 +573,7 @@ describe("LLM provider queue", () => {
   it("avoids legacy PDF caches and revalidates protected cache entries before reuse", async () => {
     const stored = new Map<string, string>();
     vi.stubGlobal("chrome", { storage: { local: {
+      getBytesInUse: storageBytes(stored), getKeys: async () => [...stored.keys()],
       get: vi.fn(async (key: string | string[]) => {
         const keys = Array.isArray(key) ? key : [key];
         return Object.fromEntries(keys.filter((item) => stored.has(item)).map((item) => [item, stored.get(item)!]));
@@ -568,6 +606,7 @@ describe("LLM provider queue", () => {
   it("caches only the locally repaired result after persistent marker loss", async () => {
     const stored = new Map<string, string>();
     vi.stubGlobal("chrome", { storage: { local: {
+      getBytesInUse: storageBytes(stored), getKeys: async () => [...stored.keys()],
       get: vi.fn(async (key: string | string[]) => {
         const keys = Array.isArray(key) ? key : [key];
         return Object.fromEntries(keys.filter((item) => stored.has(item)).map((item) => [item, stored.get(item)!]));

@@ -31,6 +31,8 @@ it.each(["switch", "test"])("preserves external settings across a service %s and
   await import("../src/options/index");
   await vi.waitFor(() => expect(document.querySelector("#providerForm")?.getAttribute("data-provider-id")).toBe("deepseek"));
   document.querySelector<HTMLInputElement>("#cacheEnabled")!.checked = false;
+  document.querySelector<HTMLInputElement>("#cacheLimitMb")!.value = "5000";
+  document.querySelector<HTMLInputElement>("#crossSiteCacheEnabled")!.checked = true;
   stored = { ...stored, targetLang: "fr", videoTranslation: normalizeVideoTranslation({ enabled: false }) };
   const provider = stored.providers.find(provider => provider.type === "deepseek")!;
   if (provider.type === "deepseek") provider.apiKey = "externally-updated-key";
@@ -45,7 +47,7 @@ it.each(["switch", "test"])("preserves external settings across a service %s and
   document.querySelector<HTMLButtonElement>("#save")!.click();
   await vi.waitFor(() => expect(document.querySelector("#status")?.textContent).toBe("已保存。"));
   expect(normalizeVideoTranslation(stored.videoTranslation).enabled).toBe(false);
-  expect(stored).toMatchObject({ cacheEnabled: false, targetLang: "fr" });
+  expect(stored).toMatchObject({ cacheEnabled: false, cacheLimitMb: 5000, crossSiteCacheEnabled: true, targetLang: "fr" });
   expect(stored.providers.find(provider => provider.id === "deepseek"))
     .toMatchObject({ apiKey: "externally-updated-key" });
 });

@@ -222,6 +222,8 @@ export interface ExtensionSettings {
   /** Pages to translate on each side of the reading page; null means the whole PDF. */
   pdfTranslationPageRadius: number | null;
   cacheEnabled: boolean;
+  cacheLimitMb?: number;
+  crossSiteCacheEnabled?: boolean;
   /** Local usage statistics are collected only after explicit opt-in. */
   statisticsEnabled?: boolean;
   floatingBallEnabled: boolean;

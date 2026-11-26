@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { storageBytes } from "./helpers/storage-bytes";
 import { createProvider } from "../src/background/providers";
 import { getTranslationDebugSnapshot, translateWithSettings } from "../src/background/translation";
 import { TranslationResponseError } from "../src/background/translation-response";
@@ -39,7 +40,9 @@ function memoryStorage() {
   const set = vi.fn(async (entries: Record<string, unknown>) => {
     for (const [key, value] of Object.entries(entries)) values.set(key, value);
   });
-  vi.stubGlobal("chrome", { i18n: { detectLanguage }, storage: { local: { get, set } } });
+  vi.stubGlobal("chrome", { i18n: { detectLanguage }, storage: { local: {
+    get, set, getKeys: async () => [...values.keys()], getBytesInUse: storageBytes(values)
+  } } });
   return { values, get, set };
 }
 

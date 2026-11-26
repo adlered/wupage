@@ -116,16 +116,24 @@ async function translateConfigured(
     ? await Promise.all(request.texts.map((text, index) => cacheKey(cacheProviderId, request.targetLang, text,
         useSectionCache ? JSON.stringify(["page-section-v1", pageCacheUrl, cacheSections[index]]) : request.context)))
     : [];
-  const storedCache = cacheKeys.length ? await readCachedTranslations(cacheKeys) : {};
+  const sharedKeys = useCache && useSectionCache && settings.crossSiteCacheEnabled
+    ? await Promise.all(request.texts.map(text => cacheKey(cacheProviderId, request.targetLang, text, "cross-site-page-v1")))
+    : [];
+  const storedCache = cacheKeys.length ? await readCachedTranslations([...new Set([...cacheKeys, ...sharedKeys])]) : {};
+  const pendingCacheWrites: Record<string, string> = {};
 
   for (const [index, text] of request.texts.entries()) {
     signal?.throwIfAborted();
-    const stored = cacheKeys.length ? asCachedTranslation(storedCache[cacheKeys[index]]) : undefined;
-    const cached = stored !== undefined && request.preservePlaceholders
-      ? normalizeProtectedText(text, stored)
-      : stored;
+    const read = (key?: string) => {
+      const stored = key === undefined ? undefined : asCachedTranslation(storedCache[key]);
+      return stored !== undefined && request.preservePlaceholders ? normalizeProtectedText(text, stored) : stored;
+    };
+    const local = read(cacheKeys[index]);
+    const shared = read(sharedKeys[index]);
+    const cached = local ?? shared;
     if (cached !== undefined) {
       cachedTranslations.set(index, cached);
+      if (sharedKeys[index] && local !== undefined && shared === undefined) pendingCacheWrites[sharedKeys[index]] = local;
     } else {
       const prepared = matchTerm && protectGlossary(text, matchTerm);
       if (prepared && !prepared.needsTranslation) {
@@ -160,17 +168,22 @@ async function translateConfigured(
   signal?.throwIfAborted();
   for (const [index, value] of cachedTranslations) output[index] = value;
 
-  const pendingCacheWrites: Record<string, string> = {};
+  const save = (index: number, value: string): void => {
+    if (!useCache) return;
+    pendingCacheWrites[cacheKeys[index]] = value;
+    const sharedKey = sharedKeys[index];
+    if (sharedKey) pendingCacheWrites[sharedKey] = value;
+  };
   for (const [index, value] of glossaryOnly) {
     output[index] = value;
-    if (useCache) pendingCacheWrites[cacheKeys[index]] = value;
+    save(index, value);
   }
   for (const [translatedIndex, sourceIndex] of uncachedIndexes.entries()) {
     signal?.throwIfAborted();
     const raw = translated[translatedIndex];
     const translation = glossaryInputs.get(sourceIndex)?.restore(raw) ?? raw;
     output[sourceIndex] = translation;
-    if (useCache) pendingCacheWrites[cacheKeys[sourceIndex]] = translation;
+    save(sourceIndex, translation);
   }
   await writeTranslationCache(pendingCacheWrites, options.cacheGeneration, signal);
 

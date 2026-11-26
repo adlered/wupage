@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SETTINGS, SETTINGS_KEY } from "../src/shared/defaults";
 import { STATISTICS_KEY, statisticsDates, summarizeStatistics } from "../src/shared/statistics";
 import type { ExtensionSettings, ProviderConfig } from "../src/shared/types";
+import { storageBytes } from "./helpers/storage-bytes";
 
 describe("local statistics recording", () => {
   let local: Record<string, unknown>, session: Record<string, unknown>, settings: ExtensionSettings;
@@ -17,6 +18,7 @@ describe("local statistics recording", () => {
       providers: [provider], activeProviderId: provider.id };
     local = { [SETTINGS_KEY]: settings }; session = {};
     const storage = (data: Record<string, unknown>) => ({
+      getBytesInUse: storageBytes(data),
       get: vi.fn(async (keys: string | string[] | null) => structuredClone(keys === null ? data
         : Object.fromEntries((Array.isArray(keys) ? keys : [keys]).map(key => [key, data[key]])))),
       set: vi.fn(async (values: Record<string, unknown>) => { Object.assign(data, structuredClone(values)); }),

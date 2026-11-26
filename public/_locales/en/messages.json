@@ -322,6 +322,8 @@
   "enableLocalCache": {
     "message": "Enable local cache"
   },
+  "cacheLimitMb": { "message": "Cache limit (MB)" },
+  "crossSiteCacheEnabled": { "message": "Reuse translations across sites" },
   "showFloatingButton": {
     "message": "Show floating button"
   },

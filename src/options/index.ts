@@ -54,6 +54,8 @@ const pdfTranslationScope = query<HTMLSelectElement>("#pdfTranslationScope");
 const pdfTranslationPageRadius = query<HTMLInputElement>("#pdfTranslationPageRadius");
 const pdfTranslationPageRadiusField = query<HTMLElement>("#pdfTranslationPageRadiusField");
 const cacheEnabled = query<HTMLInputElement>("#cacheEnabled");
+const cacheLimitMb = query<HTMLInputElement>("#cacheLimitMb");
+const crossSiteCacheEnabled = query<HTMLInputElement>("#crossSiteCacheEnabled");
 const floatingBallEnabled = query<HTMLInputElement>("#floatingBallEnabled");
 const floatingBallExclusions = setupExcludedSites(query<HTMLElement>("#floatingBallExclusions"));
 const videoFloatingExclusions = setupExcludedSites(query<HTMLElement>("#videoFloatingExclusions"));
@@ -262,6 +264,8 @@ function renderGeneralPageSettings(value: ExtensionSettings): void {
   renderLanguageOptions(targetLang, value.targetLang, TARGET_LANGUAGES);
   renderLanguageOptions(sourceLang, value.sourceLang, SOURCE_LANGUAGES);
   cacheEnabled.checked = value.cacheEnabled;
+  cacheLimitMb.value = String(value.cacheLimitMb ?? DEFAULT_SETTINGS.cacheLimitMb);
+  crossSiteCacheEnabled.checked = value.crossSiteCacheEnabled === true;
   floatingBallEnabled.checked = value.floatingBallEnabled;
   floatingBallExclusions.render(value.floatingBallExcludedSites);
   videoFloatingExclusions.render(value.videoFloatingExcludedSites);
@@ -1118,6 +1122,8 @@ function readSettingsFromForm(): ExtensionSettings {
     pdfTranslationPageRadius: pdfTranslationScope.value === "unlimited" ? null
       : pdfTranslationPageRadius.value === "" ? DEFAULT_SETTINGS.pdfTranslationPageRadius : Number(pdfTranslationPageRadius.value),
     cacheEnabled: cacheEnabled.checked,
+    cacheLimitMb: cacheLimitMb.valueAsNumber,
+    crossSiteCacheEnabled: crossSiteCacheEnabled.checked,
     statisticsEnabled: statisticsControls.read(),
     floatingBallEnabled: floatingBallEnabled.checked,
     floatingBallExcludedSites: floatingBallExclusions.read(),

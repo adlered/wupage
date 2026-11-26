@@ -322,6 +322,8 @@
   "enableLocalCache": {
     "message": "启用本地缓存"
   },
+  "cacheLimitMb": { "message": "缓存上限（MB）" },
+  "crossSiteCacheEnabled": { "message": "跨站复用译文" },
   "showFloatingButton": {
     "message": "显示悬浮球"
   },
